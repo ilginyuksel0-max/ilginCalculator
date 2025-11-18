@@ -1,0 +1,122 @@
+public class CalculatorLogic
+{
+    private string displayValue = "0";
+    private double? firstOperand = null;
+    private string pendingOperator = null;
+    private bool waitingForSecondOperand = false;
+
+    public string DisplayValue
+    {
+        get { return displayValue; }
+    }
+
+    public void InputDigit(string digit)
+    {
+        if (waitingForSecondOperand)
+        {
+            displayValue = digit;
+            waitingForSecondOperand = false;
+        }
+        else
+        {
+            displayValue = (displayValue == "0") ? digit : displayValue + digit;
+        }
+    }
+
+    public void InputDecimal()
+    {
+        if (waitingForSecondOperand)
+        {
+            displayValue = "0.";
+            waitingForSecondOperand = false;
+        }
+        else if (!displayValue.Contains("."))
+        {
+            displayValue += ".";
+        }
+    }
+
+    public void Clear()
+    {
+        displayValue = "0";
+        firstOperand = null;
+        pendingOperator = null;
+        waitingForSecondOperand = false;
+    }
+
+    public void ClearEntry()
+    {
+        displayValue = "0";
+    }
+    
+    public void PerformOperation(string nextOperator)
+    {
+        if (!double.TryParse(displayValue, out double inputValue))
+        {
+            displayValue = "Error";
+            return;
+        }
+
+      
+        if (nextOperator == "square")
+        {
+            displayValue = (inputValue * inputValue).ToString();
+            waitingForSecondOperand = true;
+            return;
+        }
+
+        if (nextOperator == "sqrt")
+        {
+            if (inputValue < 0)
+            {
+                displayValue = "Error";
+            }
+            else
+            {
+                displayValue = Math.Sqrt(inputValue).ToString();
+            }
+            waitingForSecondOperand = true;
+            return;
+        }
+
+        
+        if (pendingOperator != null && waitingForSecondOperand)
+        {
+             // Yeni operatör, eski operatörün yerine geçer.
+             pendingOperator = nextOperator;
+             return;
+        }
+        
+        if (firstOperand == null)
+        {
+            firstOperand = inputValue;
+        }
+        else
+        {
+            double result = Calculate(firstOperand.Value, inputValue, pendingOperator);
+            displayValue = result.ToString();
+            firstOperand = result;
+        }
+        
+        pendingOperator = nextOperator;
+        waitingForSecondOperand = true;
+    }
+
+    private double Calculate(double first, double second, string op)
+    {
+        switch (op)
+        {
+            case "+": return first + second;
+            case "-": return first - second;
+            case "*": return first * second;
+            case "/": 
+                if (second == 0)
+                {
+                    displayValue = "Error";
+                    return double.NaN;
+                }
+                return first / second;
+            default: return second;
+        }
+    }
+}
